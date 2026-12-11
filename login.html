@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Admin | Sistem Pakar Anggrek</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <div id="navbar"></div>
+    <main class="container page-main my-auto">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="card-custom text-center">
+                    <div class="mb-4">
+                        <i class="bi bi-shield-lock-fill text-success display-4"></i>
+                        <h3 class="fw-bold text-success mt-2">Login Admin</h3>
+                        <p class="text-secondary small">Masukkan akun administrator untuk mengelola data sistem pakar.</p>
+                    </div>
+
+                    <div id="sudahLogin" class="d-none">
+                        <div class="alert alert-success small">Anda sudah login sebagai admin.</div>
+                        <a href="gejala.html" class="btn btn-success w-100 fw-bold mb-2">Kelola Data</a>
+                        <button id="btnKeluar" class="btn btn-outline-secondary w-100">Logout</button>
+                    </div>
+
+                    <form id="formLogin" autocomplete="off">
+                        <div class="mb-3 text-start">
+                            <label for="username" class="form-label small fw-bold">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-success text-success"><i class="bi bi-person-fill"></i></span>
+                                <input type="text" class="form-control" id="username" placeholder="Masukkan username" required>
+                            </div>
+                        </div>
+                        <div class="mb-3 text-start">
+                            <label for="password" class="form-label small fw-bold">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-success text-success"><i class="bi bi-key-fill"></i></span>
+                                <input type="password" class="form-control" id="password" placeholder="Masukkan password" required>
+                            </div>
+                        </div>
+                        <div id="pesan" class="alert py-2 small d-none" role="alert"></div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-sm mb-3">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Masuk Sistem
+                        </button>
+                    </form>
+
+                    <a href="index.html" class="text-secondary text-decoration-none small">&larr; Kembali ke Beranda</a>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer" class="mt-auto"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+    <script>
+        renderLayout("login.html");
+
+        // ====== UBAH AKUN ADMIN DI SINI ======
+        const AKUN_ADMIN = [
+            { username: "admin", password: "12345" }
+        ];
+        const HALAMAN_TUJUAN = "index.html";
+        // =====================================
+
+        const form = document.getElementById("formLogin");
+        const pesan = document.getElementById("pesan");
+
+        if(isAdmin()){
+            form.classList.add("d-none");
+            document.getElementById("sudahLogin").classList.remove("d-none");
+            document.getElementById("btnKeluar").addEventListener("click", logout);
+        }
+
+        function tampilkanPesan(teks, tipe){
+            pesan.textContent = teks;
+            pesan.className = "alert py-2 small alert-" + tipe;
+        }
+
+        form.addEventListener("submit", function(e){
+            e.preventDefault();
+            const user = document.getElementById("username").value.trim();
+            const pass = document.getElementById("password").value.trim();
+            const cocok = AKUN_ADMIN.some(a => a.username === user && a.password === pass);
+            if(cocok){
+                try{ sessionStorage.setItem("adminLogin", "true"); }catch(err){}
+                tampilkanPesan("Login berhasil. Mengalihkan...", "success");
+                setTimeout(function(){ window.location.href = HALAMAN_TUJUAN; }, 600);
+            } else {
+                tampilkanPesan("Username atau password salah.", "danger");
+            }
+        });
+    </script>
+</body>
+</html>

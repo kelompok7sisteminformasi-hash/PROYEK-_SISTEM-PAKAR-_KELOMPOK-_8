@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisis Diagnosa | Sistem Pakar Anggrek</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <div id="navbar"></div>
+    <main class="container page-main">
+        <h2 class="fw-bold text-success mb-1"><i class="bi bi-search-heart me-2"></i>Analisis Diagnosa</h2>
+        <p class="text-secondary small mb-4">Pilih tingkat keyakinan Anda untuk setiap gejala yang terlihat. Gejala yang tidak terlihat biarkan "Tidak".</p>
+
+        <div class="card-custom mb-4">
+            <div id="daftarGejala" class="d-grid gap-2"></div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button id="btnDiagnosa" class="btn btn-success fw-bold px-4"><i class="bi bi-activity me-2"></i>Diagnosa</button>
+                <button id="btnReset" class="btn btn-outline-success">Ulangi</button>
+            </div>
+        </div>
+
+        <div id="hasil"></div>
+    </main>
+    <div id="footer" class="mt-auto"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+    <script>
+        renderLayout("analisis.html");
+        const daftar = document.getElementById("daftarGejala");
+        const hasil = document.getElementById("hasil");
+
+        function bangunForm(){
+            const opsi = LEVEL_KEYAKINAN.map(l=>'<option value="'+l[0]+'">'+l[1]+'</option>').join("");
+            daftar.innerHTML = Data.gejala().map(g=>
+                '<div class="gejala-item d-flex flex-wrap align-items-center justify-content-between gap-2" data-kode="'+esc(g.kode)+'">'+
+                '<div class="flex-grow-1" style="min-width:220px"><span class="text-success fw-bold me-2">'+esc(g.kode)+'</span>'+esc(g.nama)+'</div>'+
+                '<select class="form-select form-select-sm" style="width:160px" data-gejala="'+esc(g.kode)+'">'+opsi+'</select></div>').join("");
+        }
+        bangunForm();
+
+        daftar.addEventListener("change", e=>{
+            const s = e.target.closest("select"); if(!s) return;
+            s.closest(".gejala-item").classList.toggle("dipilih", parseFloat(s.value)>0);
+        });
+
+        document.getElementById("btnReset").addEventListener("click", ()=>{ bangunForm(); hasil.innerHTML = ""; });
+
+        const pct = v => fmt(v*100,2)+"%";
+
+        document.getElementById("btnDiagnosa").addEventListener("click", ()=>{
+            const pilih = {}; let n = 0;
+            daftar.querySelectorAll("select").forEach(s=>{
+                const v = parseFloat(s.value);
+                if(v>0){ pilih[s.dataset.gejala] = v; n++; }
+            });
+            if(!n){ notify("Pilih minimal satu gejala dengan tingkat keyakinan selain 'Tidak'.","danger"); return; }
+
+            const hasilCF = hitungCF(pilih);
+            if(!hasilCF.length){
+                hasil.innerHTML = '<div class="alert alert-warning">Tidak ada hama yang cocok dengan gejala yang dipilih berdasarkan basis pengetahuan saat ini.</div>';
+                return;
+            }
+            const gej = Data.gejala();
+            const top = hasilCF[0];
+
+            let html =
+            '<div class="card-custom hasil-utama mb-4"><div class="row g-3 align-items-center">'+
+              '<div class="col-md-8"><div class="text-secondary small mb-1">Hama paling mungkin</div>'+
+              '<h3 class="fw-bold mb-2">'+esc(top.hama.nama)+'</h3>'+
+              '<p class="mb-3">'+esc(top.hama.deskripsi)+'</p>'+
+              '<div class="fw-bold text-success mb-1"><i class="bi bi-shield-check me-1"></i>Penanganan</div>'+
+              '<p class="mb-0">'+esc(top.hama.penanganan)+'</p></div>'+
+              '<div class="col-md-4 text-md-center"><div class="persen">'+pct(top.cf)+'</div>'+
+              '<div class="text-secondary small mt-1">'+labelCF(top.cf)+'</div></div>'+
+            '</div></div>';
+
+            html += '<div class="card-custom mb-4"><h5 class="fw-bold text-success mb-3">Peringkat semua kemungkinan</h5>'+
+              hasilCF.map((x,i)=>
+                '<div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>'+(i+1)+'. '+esc(x.hama.nama)+'</span><span class="fw-bold">'+pct(x.cf)+'</span></div>'+
+                '<div class="cf-bar"><span style="width:'+(x.cf*100)+'%"></span></div></div>').join("")+
+            '</div>';
+
+            html += '<div class="card-custom"><h5 class="fw-bold text-success mb-1">Rincian perhitungan</h5>'+
+              '<p class="text-secondary small">CF[H,E] = CF user × CF pakar. Beberapa gejala digabung dengan CF gabungan = CF lama + CF baru × (1 − CF lama).</p>'+
+              hasilCF.map(x=>
+                '<div class="fw-bold mt-3 mb-2">'+esc(x.hama.nama)+'</div>'+
+                '<div class="table-responsive"><table class="table table-dark-custom table-sm align-middle mb-0"><thead><tr><th>Gejala</th><th>CF user</th><th>CF pakar</th><th>CF[H,E]</th><th>CF gabungan</th></tr></thead><tbody>'+
+                x.steps.map(s=>'<tr><td>'+esc(s.gejala)+' '+esc(namaDari(gej,s.gejala))+'</td><td>'+fmt(s.user,1)+'</td><td>'+fmt(s.pakar,1)+'</td><td>'+fmt(s.cfh,3)+'</td><td>'+fmt(s.hasil,4)+'</td></tr>').join("")+
+                '</tbody></table></div>').join("")+
+            '</div>';
+
+            hasil.innerHTML = html;
+            hasil.scrollIntoView({behavior:"smooth", block:"start"});
+        });
+    </script>
+</body>
+</html>

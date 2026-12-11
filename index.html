@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beranda | Sistem Pakar Diagnosa Hama Anggrek</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <div id="navbar"></div>
+
+    <main class="container page-main">
+
+        <!-- ===== HERO ===== -->
+        <section class="hero-wrap">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-7">
+                    <span class="hero-badge"><i class="bi bi-flower1"></i>Sistem Pakar Berbasis Certainty Factor</span>
+                    <h1 class="hero-title">Diagnosa hama pada tanaman <span>anggrek</span> secara cepat dan terukur</h1>
+                    <p class="hero-lead">
+                        Pilih gejala yang tampak pada anggrek Anda, tentukan seberapa yakin Anda melihatnya,
+                        lalu sistem menghitung hama yang paling mungkin menyerang beserta cara penanganannya.
+                    </p>
+                    <a href="analisis.html" class="btn btn-success btn-lg fw-bold px-4 me-2 mb-2"><i class="bi bi-search me-2"></i>Mulai Diagnosa</a>
+                    <a href="basis_pengetahuan.html" class="btn btn-outline-success btn-lg px-4 mb-2">Lihat Basis Pengetahuan</a>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="card-custom preview-card">
+                        <div class="preview-top">
+                            <span class="fw-bold"><i class="bi bi-activity text-success me-2"></i>Contoh hasil diagnosa</span>
+                            <span class="tag">Simulasi</span>
+                        </div>
+                        <div class="text-secondary small mb-1">Hama paling mungkin</div>
+                        <div class="fw-bold mb-1" id="pvNama">-</div>
+                        <div class="preview-main mb-3" id="pvPersen">0%</div>
+                        <div id="pvList"></div>
+                        <div class="preview-note" id="pvNote"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== STATISTIK ===== -->
+        <section class="section-block" style="margin-top:3.5rem">
+            <div class="card-custom stat-strip">
+                <div><div class="stat-num" id="statGejala">0</div><div class="text-secondary small mt-2">Gejala</div></div>
+                <div><div class="stat-num" id="statHama">0</div><div class="text-secondary small mt-2">Jenis hama</div></div>
+                <div><div class="stat-num" id="statRule">0</div><div class="text-secondary small mt-2">Aturan pakar</div></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer" class="mt-auto"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+    <script>
+        renderLayout("index.html");
+
+        document.getElementById("statGejala").textContent = Data.gejala().length;
+        document.getElementById("statHama").textContent   = Data.hama().length;
+        document.getElementById("statRule").textContent   = Data.rules().length;
+
+        // Simulasi hasil diagnosa untuk kartu contoh (dihitung dari basis pengetahuan)
+        (function(){
+            const contoh = {G01:0.8, G02:0.6, G11:0.6};
+            const hasil = hitungCF(contoh).slice(0,3);
+            const note = document.getElementById("pvNote");
+            if(!hasil.length){ note.textContent = "Contoh belum tersedia."; return; }
+            document.getElementById("pvNama").textContent = hasil[0].hama.nama;
+            document.getElementById("pvPersen").textContent = fmt(hasil[0].cf*100,1)+"%";
+            document.getElementById("pvList").innerHTML = hasil.map(x=>
+                '<div class="mb-2"><div class="d-flex justify-content-between small mb-1"><span>'+esc(x.hama.nama.replace(/ \(.*\)/,""))+'</span><span class="fw-bold">'+fmt(x.cf*100,1)+'%</span></div>'+
+                '<div class="cf-bar"><span style="width:'+(x.cf*100)+'%"></span></div></div>').join("");
+            note.textContent = "Contoh: gejala "+Object.keys(contoh).join(", ")+" dipilih dengan tingkat keyakinan berbeda.";
+        })();
+    </script>
+</body>
+</html>
